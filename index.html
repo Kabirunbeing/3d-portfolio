@@ -1,0 +1,2739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kabeer Ahmad - Quantum Creative Portfolio</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            cursor: none;
+            position: relative;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .name {
+            font-size: 3.2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00ffff, #0088ff, #ff00ff, #00ffff);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            animation: shine 6s linear infinite;
+        }
+        
+        @keyframes shine {
+            0% {background-position: 0% 50%;}
+            100% {background-position: 300% 50%;}
+        }
+        
+        .nav {
+            display: flex;
+            gap: 3rem;
+            opacity: 0;
+        }
+        
+        .nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.4rem;
+            font-weight: 600;
+            transition: all 0.4s ease;
+            padding: 0.7rem 1.4rem;
+            border-radius: 40px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .nav a::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.3), transparent);
+            transition: 0.5s;
+            z-index: -1;
+            border-radius: 40px;
+        }
+        
+        .nav a:hover::before {
+            left: 100%;
+        }
+        
+        .nav a:hover {
+            color: #000;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 255, 255, 0.5);
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+        }
+        
+        .info-panel {
+            position: fixed;
+            bottom: 2.5rem;
+            left: 2.5rem;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 25px;
+            max-width: 400px;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+            opacity: 0;
+            pointer-events: none;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            border-left: 3px solid #00ffff;
+            transform: scale(0.95);
+        }
+        
+        .info-panel h2 {
+            color: #00ffff;
+            margin-bottom: 1rem;
+            font-size: 1.7rem;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .info-panel h2 i {
+            font-size: 1.4rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        .info-panel p {
+            line-height: 1.8;
+            font-size: 1rem;
+            color: #e0e0e0;
+        }
+        
+        .floating-text {
+            position: absolute;
+            color: #00ffff;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #0088ff;
+            opacity: 0;
+            font-size: 1.4rem;
+            transform-origin: center;
+            z-index: 5;
+        }
+        
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #000011, #0a0a2a, #000011);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 2s ease-out;
+        }
+        
+        .loader-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin-bottom: 2.5rem;
+        }
+        
+        .loader-circle {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 5px solid transparent;
+            border-top-color: #00ffff;
+            border-radius: 50%;
+            animation: spin 2s linear infinite;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+        
+        .loader-circle:nth-child(2) {
+            border-top-color: #0088ff;
+            border-radius: 50%;
+            animation: spin 2.5s linear infinite reverse;
+            transform: scale(0.7);
+            animation-delay: 0.2s;
+        }
+        
+        .loader-circle:nth-child(3) {
+            border-top-color: #ff00ff;
+            border-radius: 50%;
+            animation: spin 3s linear infinite;
+            transform: scale(0.4);
+            animation-delay: 0.4s;
+        }
+        
+        .loader-text {
+            color: #00ffff;
+            font-size: 1.4rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+            margin-bottom: 1.5rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            0% { text-shadow: 0 0 15px rgba(0, 255, 255, 0.7); }
+            100% { text-shadow: 0 0 30px rgba(0, 255, 255, 1), 0 0 50px rgba(0, 255, 255, 0.8); }
+        }
+        
+        .progress-bar {
+            width: 250px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin-top: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00ffff, #0088ff, #ff00ff);
+            background-size: 300% 100%;
+            border-radius: 3px;
+            transition: width 0.4s ease;
+            animation: gradient 3s ease infinite;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .camera-controls {
+            position: fixed;
+            bottom: 2.5rem;
+            right: 2.5rem;
+            display: flex;
+            gap: 1rem;
+            opacity: 0;
+            pointer-events: auto;
+            z-index: 5;
+            transform: scale(0.9);
+        }
+        
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            color: #00ffff;
+            font-size: 1.7rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .control-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.2) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .control-btn:hover::before {
+            opacity: 1;
+        }
+        
+        .control-btn:hover {
+            transform: scale(1.15) translateY(-5px);
+            background: rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+            border-color: #00ffff;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn i {
+            pointer-events: none;
+            transition: transform 0.3s ease;
+        }
+        
+        .control-btn:hover i {
+            transform: scale(1.2);
+        }
+        
+        .minimap {
+            position: fixed;
+            top: 2.5rem;
+            right: 2.5rem;
+            width: 180px;
+            height: 180px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 4;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.2);
+        }
+        
+        .minimap-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .minimap-player {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #00ffff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px #00ffff;
+            animation: pulse 2s infinite;
+        }
+        
+        .minimap-camera {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ff00ff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px #ff00ff;
+        }
+        
+        .project-showcase {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            max-width: 1100px;
+            height: 75%;
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 25px;
+            padding: 2.5rem;
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+            border: 2px solid rgba(0, 255, 255, 0.6);
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .project-showcase.active {
+            display: block;
+        }
+        
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 2px solid rgba(0, 255, 255, 0.4);
+        }
+        
+        .project-title {
+            font-size: 2.2rem;
+            color: #00ffff;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            font-weight: 800;
+        }
+        
+        .close-btn {
+            background: transparent;
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.8rem;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .close-btn::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 120%;
+            height: 120%;
+            background: linear-gradient(45deg, rgba(0, 255, 255, 0.1), rgba(0, 255, 255, 0.3));
+            transform: rotate(45deg);
+            transition: transform 0.6s ease;
+            z-index: -1;
+        }
+        
+        .close-btn:hover::before {
+            transform: rotate(45deg) translate(20px, 20px);
+        }
+        
+        .close-btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+            transform: rotate(90deg) scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+        }
+        
+        .project-content {
+            display: flex;
+            height: calc(100% - 100px);
+            gap: 2.5rem;
+        }
+        
+        .project-image {
+            flex: 1;
+            background: #111;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+        }
+        
+        .project-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .project-image:hover img {
+            transform: scale(1.05);
+        }
+        
+        .project-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .project-description {
+            flex: 1;
+            margin-bottom: 2rem;
+            line-height: 1.8;
+            color: #e0e0e0;
+            font-size: 1.1rem;
+        }
+        
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .tech-item {
+            background: rgba(0, 255, 255, 0.15);
+            color: #00ffff;
+            padding: 0.7rem 1.3rem;
+            border-radius: 25px;
+            font-size: 1rem;
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        
+        .tech-item:hover {
+            background: rgba(0, 255, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+        }
+        
+        .project-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+        
+        .project-link {
+            background: linear-gradient(90deg, #00ffff, #0088ff);
+            color: #000;
+            padding: 1rem 2rem;
+            border-radius: 35px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.4s ease;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+        }
+        
+        .project-link:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 255, 255, 0.5);
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .ai-assistant {
+            position: fixed;
+            bottom: 3rem;
+            left: 3rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.4s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .ai-assistant:hover {
+            transform: scale(1.2) translateY(-10px);
+            background: rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+        }
+        
+        .ai-assistant i {
+            color: #00ffff;
+            font-size: 1.8rem;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .ai-chat {
+            position: fixed;
+            bottom: 8.5rem;
+            left: 3rem;
+            width: 300px;
+            max-height: 400px;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            z-index: 9;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.4s ease;
+            overflow-y: auto;
+        }
+        
+        .ai-chat.active {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .chat-messages {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+        
+        .message {
+            padding: 0.8rem 1.2rem;
+            border-radius: 15px;
+            margin-bottom: 0.8rem;
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+        
+        .ai-message {
+            background: rgba(0, 255, 255, 0.15);
+            color: #e0e0e0;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            margin-left: 0;
+            margin-right: auto;
+        }
+        
+        .user-message {
+            background: rgba(0, 136, 255, 0.15);
+            color: #e0e0e0;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+            margin-right: 0;
+            margin-left: auto;
+        }
+        
+        .chat-input {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            border-radius: 30px;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.95rem;
+        }
+        
+        .chat-input input:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+        
+        .chat-input button {
+            background: linear-gradient(90deg, #00ffff, #0088ff);
+            color: #000;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-input button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+        
+        .hologram {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            pointer-events: none;
+            z-index: 3;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .hologram-inner {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #00ffff;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.5);
+            animation: hologramRotate 20s linear infinite;
+        }
+        
+        .hologram-inner::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80%;
+            height: 80%;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 3s infinite;
+        }
+        
+        .hologram-inner::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 60%;
+            height: 60%;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 4s infinite;
+            animation-delay: 1s;
+        }
+        
+        .hologram-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            color: #00ffff;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+            font-weight: bold;
+        }
+        
+        @keyframes hologramRotate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #00ffff;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+        
+        @media (max-width: 768px) {
+            .name {
+                font-size: 2.2rem;
+            }
+            
+            .nav {
+                gap: 1.8rem;
+            }
+            
+            .nav a {
+                font-size: 1.1rem;
+                padding: 0.6rem 1rem;
+            }
+            
+            .info-panel {
+                max-width: 300px;
+                padding: 1.5rem;
+                bottom: 1.5rem;
+                left: 1.5rem;
+            }
+            
+            .camera-controls {
+                bottom: 1.5rem;
+                right: 1.5rem;
+            }
+            
+            .control-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.4rem;
+            }
+            
+            .minimap {
+                width: 140px;
+                height: 140px;
+                top: 1.5rem;
+                right: 1.5rem;
+            }
+            
+            .project-content {
+                flex-direction: column;
+            }
+            
+            .project-showcase {
+                width: 95%;
+                height: 85%;
+                padding: 1.8rem;
+            }
+            
+            .ai-assistant {
+                bottom: 2rem;
+                left: 2rem;
+                width: 45px;
+                height: 45px;
+            }
+            
+            .ai-chat {
+                bottom: 7rem;
+                left: 2rem;
+                width: 250px;
+            }
+            
+            .hologram {
+                width: 200px;
+                height: 200px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loader-container">
+            <div class="loader-circle"></div>
+            <div class="loader-circle"></div>
+            <div class="loader-circle"></div>
+        </div>
+        <div class="loader-text">QUANTUM PORTFOLIO INITIALIZING</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+    
+    <div id="canvas-container"></div>
+    
+    <div class="ui-overlay">
+        <div class="name" id="name">KABEER AHMAD</div>
+        <div class="nav" id="nav">
+            <a href="#about" class="nav-link" data-section="about">About</a>
+            <a href="#projects" class="nav-link" data-section="projects">Projects</a>
+            <a href="#skills" class="nav-link" data-section="skills">Skills</a>
+            <a href="#contact" class="nav-link" data-section="contact">Contact</a>
+        </div>
+    </div>
+    
+    <div class="info-panel" id="infoPanel">
+        <h2><i class="fas fa-star"></i> Welcome to My Quantum Realm</h2>
+        <p>Explore my portfolio in this immersive 3D environment. Move your mouse to control the camera, use the zoom controls, or let the AI assistant guide you through my work.</p>
+    </div>
+    
+    <div class="camera-controls" id="cameraControls">
+        <div class="control-btn" id="zoomInBtn">
+            <i class="fas fa-search-plus"></i>
+        </div>
+        <div class="control-btn" id="zoomOutBtn">
+            <i class="fas fa-search-minus"></i>
+        </div>
+        <div class="control-btn" id="resetBtn">
+            <i class="fas fa-home"></i>
+        </div>
+        <div class="control-btn" id="autoBtn">
+            <i class="fas fa-play"></i>
+        </div>
+    </div>
+    
+    <div class="minimap" id="minimap">
+        <canvas class="minimap-canvas" id="minimapCanvas"></canvas>
+        <div class="minimap-player" id="minimapPlayer"></div>
+        <div class="minimap-camera" id="minimapCamera"></div>
+    </div>
+    
+    <div class="ai-assistant" id="aiAssistant">
+        <i class="fas fa-robot"></i>
+    </div>
+    
+    <div class="ai-chat" id="aiChat">
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai-message">
+                Hello! I'm Kabeer's AI assistant. Ask me about his projects, skills, or anything else!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Ask me something..." />
+            <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    
+    <div class="hologram" id="hologram">
+        <div class="hologram-inner">
+            <div class="hologram-content">KABEER AHMAD</div>
+        </div>
+    </div>
+    
+    <div class="particles" id="particles"></div>
+    
+    <!-- Project Showcase Modals -->
+    <div class="project-showcase" id="project1">
+        <div class="project-header">
+            <div class="project-title">Neural Network Visualization</div>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="project-content">
+            <div class="project-image">
+                <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Project 1">
+            </div>
+            <div class="project-details">
+                <div class="project-description">
+                    A 3D visualization tool for neural networks that allows researchers to understand the inner workings of deep learning models. The tool provides interactive exploration of network layers, weights, and activations with real-time performance metrics.
+                </div>
+                <div class="tech-stack">
+                    <div class="tech-item">Three.js</div>
+                    <div class="tech-item">TensorFlow</div>
+                    <div class="tech-item">React</div>
+                    <div class="tech-item">D3.js</div>
+                    <div class="tech-item">WebGL</div>
+                </div>
+                <div class="project-links">
+                    <a href="#" class="project-link">View Demo</a>
+                    <a href="#" class="project-link">Source Code</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="project-showcase" id="project2">
+        <div class="project-header">
+            <div class="project-title">AR City Planner</div>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="project-content">
+            <div class="project-image">
+                <img src="https://images.unsplash.com/photo-1572463139-478a5a3a5843?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Project 2">
+            </div>
+            <div class="project-details">
+                <div class="project-description">
+                    An augmented reality application for urban planning that allows city planners to visualize proposed developments in real-world contexts. The app integrates with GIS data and provides real-time environmental impact analysis with predictive modeling.
+                </div>
+                <div class="tech-stack">
+                    <div class="tech-item">ARKit</div>
+                    <div class="tech-item">Unity</div>
+                    <div class="tech-item">C#</div>
+                    <div class="tech-item">GIS</div>
+                    <div class="tech-item">Swift</div>
+                </div>
+                <div class="project-links">
+                    <a href="#" class="project-link">View Demo</a>
+                    <a href="#" class="project-link">Source Code</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="project-showcase" id="project3">
+        <div class="project-header">
+            <div class="project-title">Blockchain Analytics</div>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="project-content">
+            <div class="project-image">
+                <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Project 3">
+            </div>
+            <div class="project-details">
+                <div class="project-description">
+                    A comprehensive analytics platform for blockchain transactions that provides real-time monitoring, pattern detection, and risk assessment for cryptocurrency exchanges and financial institutions with AI-powered anomaly detection.
+                </div>
+                <div class="tech-stack">
+                    <div class="tech-item">Node.js</div>
+                    <div class="tech-item">Python</div>
+                    <div class="tech-item">Elasticsearch</div>
+                    <div class="tech-item">React</div>
+                    <div class="tech-item">AI/ML</div>
+                </div>
+                <div class="project-links">
+                    <a href="#" class="project-link">View Demo</a>
+                    <a href="#" class="project-link">Source Code</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Main variables
+        let scene, camera, renderer, kabeer, droneLight, ambientLight;
+        let targetRotation = { x: 0, y: 0 };
+        let currentRotation = { x: 0, y: 0 };
+        let cameraDistance = 15;
+        let targetCameraDistance = 15;
+        let minCameraDistance = 3;
+        let maxCameraAllowDistance = 30;
+        let autoRotate = true;
+        let isTransitioning = false;
+        let currentView = 'drone';
+        let clock = new THREE.Clock();
+        let loadingProgress = 0;
+        let minimapCtx, minimapWidth, minimapHeight;
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let projects = [];
+        let floatingElements = [];
+        let aiChatActive = false;
+        let hologramActive = false;
+        let particles = [];
+        let lastParticleTime = 0;
+        let aiResponses = [
+            "Kabeer is a full-stack developer with expertise in modern web technologies and 3D visualization.",
+            "His neural network visualization project helps researchers understand complex AI models through interactive 3D representations.",
+            "The AR City Planner application combines augmented reality with urban planning for better city development.",
+            "Blockchain Analytics platform uses AI to detect anomalies and potential risks in cryptocurrency transactions.",
+            "Kabeer specializes in creating immersive user experiences with cutting-edge technologies.",
+            "He has worked on projects spanning AI, AR/VR, blockchain, and advanced data visualization.",
+            "His skills include Three.js, React, Node.js, Python, and various AI/ML frameworks.",
+            "Kabeer believes in the power of technology to solve real-world problems creatively."
+        ];
+        
+        // Initialize the scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000011);
+            scene.fog = new THREE.Fog(0x000011, 50, 150);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 15);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Add ambient light
+            ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+            scene.add(ambientLight);
+            
+            // Add directional light (sun)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(20, 40, 20);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 4096;
+            directionalLight.shadow.mapSize.height = 4096;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 100;
+            directionalLight.shadow.camera.left = -30;
+            directionalLight.shadow.camera.right = 30;
+            directionalLight.shadow.camera.top = 30;
+            directionalLight.shadow.camera.bottom = -30;
+            scene.add(directionalLight);
+            
+            // Add drone-like spotlight
+            droneLight = new THREE.SpotLight(0x00ffff, 1.8, 60, Math.PI / 7, 0.6, 1);
+            droneLight.castShadow = true;
+            droneLight.shadow.mapSize.width = 2048;
+            droneLight.shadow.mapSize.height = 2048;
+            droneLight.position.set(0, 15, 0);
+            scene.add(droneLight);
+            scene.add(droneLight.target);
+            
+            // Create environment
+            createEnvironment();
+            
+            // Create Kabeer character
+            createKabeerCharacter();
+            
+            // Create floating text elements
+            createFloatingText();
+            
+            // Create project indicators
+            createProjectIndicators();
+            
+            // Create stars in the background
+            createStars();
+            
+            // Initialize minimap
+            initMinimap();
+            
+            // Create AI assistant functionality
+            initAIAssistant();
+            
+            // Create hologram effect
+            createHologram();
+            
+            // Create floating particles
+            createParticles();
+            
+            // Event listeners
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('click', onClick);
+            window.addEventListener('wheel', onWheel);
+            
+            // Camera control buttons
+            document.getElementById('zoomInBtn').addEventListener('click', () => zoomCamera(-2.5));
+            document.getElementById('zoomOutBtn').addEventListener('click', () => zoomCamera(2.5));
+            document.getElementById('resetBtn').addEventListener('click', resetCamera);
+            document.getElementById('autoBtn').addEventListener('click', toggleAutoRotate);
+            
+            // AI assistant
+            document.getElementById('aiAssistant').addEventListener('click', toggleAIChat);
+            
+            // Chat functionality
+            document.getElementById('sendBtn').addEventListener('click', sendChatMessage);
+            document.getElementById('chatInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendChatMessage();
+                }
+            });
+            
+            // Close project modals
+            document.querySelectorAll('.close-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.project-showcase').forEach(el => {
+                        el.style.display = 'none';
+                    });
+                    autoRotate = true;
+                });
+            });
+            
+            // Navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const section = e.target.getAttribute('data-section');
+                    navigateToSection(section);
+                });
+            });
+            
+            // Simulate loading progress
+            simulateLoading();
+            
+            // Start animation
+            animate();
+        }
+        
+        function simulateLoading() {
+            const interval = setInterval(() => {
+                if (loadingProgress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        animateUI();
+                    }, 500);
+                } else {
+                    loadingProgress += Math.random() * 12;
+                    loadingProgress = Math.min(100, loadingProgress);
+                    document.getElementById('progressFill').style.width = `${loadingProgress}%`;
+                }
+            }, 250);
+        }
+        
+        function createEnvironment() {
+            // Create ground with detailed texture
+            const groundGeometry = new THREE.PlaneGeometry(100, 100);
+            
+            // Create a canvas texture for the ground
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 2048;
+            const ctx = canvas.getContext('2d');
+            
+            // Background
+            ctx.fillStyle = '#0a0a2a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid pattern with glow
+            ctx.strokeStyle = '#004466';
+            ctx.lineWidth = 3;
+            const gridSize = 80;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Add glowing grid intersections
+            ctx.fillStyle = '#00ffff';
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                for (let y = 0; y < canvas.height; y += gridSize) {
+                    const gradient = ctx.createRadialGradient(x, y, 0, x, y, 15);
+                    gradient.addColorStop(0, 'rgba(0, 255, 255, 0.8)');
+                    gradient.addColorStop(1, 'rgba(0, 255, 255, 0)');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Add some random lighter spots
+            for (let i = 0; i < 80; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const radius = 10 + Math.random() * 30;
+                
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+                gradient.addColorStop(0, 'rgba(0, 100, 150, 0.4)');
+                gradient.addColorStop(1, 'rgba(0, 100, 150, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const groundTexture = new THREE.CanvasTexture(canvas);
+            groundTexture.wrapS = THREE.RepeatWrapping;
+            groundTexture.wrapT = THREE.RepeatWrapping;
+            groundTexture.repeat.set(2, 2);
+            
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                map: groundTexture,
+                roughness: 0.9,
+                metalness: 0.1,
+                bumpMap: groundTexture,
+                bumpScale: 0.3
+            });
+            
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            ground.position.y = -0.01;
+            scene.add(ground);
+            
+            // Create floating platforms with different shapes
+            createFloatingPlatforms();
+            
+            // Create data towers
+            createDataTowers();
+            
+            // Create energy flows
+            createEnergyFlows();
+            
+            // Create quantum rings
+            createQuantumRings();
+        }
+        
+        function createFloatingPlatforms() {
+            const platformMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2a2a5a,
+                roughness: 0.6,
+                metalness: 0.4,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            // Different platform geometries
+            const geometries = [
+                new THREE.BoxGeometry(5, 0.6, 5),
+                new THREE.CircleGeometry(4, 32),
+                new THREE.RingGeometry(2, 4, 32),
+                new THREE.PlaneGeometry(6, 4),
+                new THREE.DodecahedronGeometry(3, 0)
+            ];
+            
+            // Create several floating platforms
+            for (let i = 0; i < 12; i++) {
+                const geometryIndex = Math.floor(Math.random() * geometries.length);
+                const geometry = geometries[geometryIndex].clone();
+                
+                // Random color variation
+                const hue = 0.6 + Math.random() * 0.2; // Blue to purple range
+                const color = new THREE.Color().setHSL(hue, 0.5, 0.4);
+                const platformMaterial = new THREE.MeshStandardMaterial({
+                    color: color,
+                    roughness: 0.6,
+                    metalness: 0.3,
+                    transparent: true,
+                    opacity: 0.7 + Math.random() * 0.3
+                });
+                
+                const platform = new THREE.Mesh(geometry, platformMaterial);
+                
+                // Position randomly
+                platform.position.x = (Math.random() - 0.5) * 40;
+                platform.position.y = 1 + Math.random() * 6;
+                platform.position.z = (Math.random() - 0.5) * 40;
+                
+                // Add slight rotation
+                platform.rotation.y = Math.random() * Math.PI;
+                platform.rotation.x = Math.random() * 0.3;
+                platform.rotation.z = Math.random() * 0.3;
+                
+                platform.castShadow = true;
+                platform.receiveShadow = true;
+                scene.add(platform);
+                
+                // Add glow effect to some platforms
+                if (Math.random() > 0.5) {
+                    const glowGeometry = geometry.clone();
+                    const glowMaterial = new THREE.MeshBasicMaterial({
+                        color: 0x00ffff,
+                        transparent: true,
+                        opacity: 0.2,
+                        side: THREE.DoubleSide,
+                        blending: THREE.AdditiveBlending
+                    });
+                    const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                    glow.position.copy(platform.position);
+                    glow.position.y += 0.5;
+                    glow.rotation.copy(platform.rotation);
+                    
+                    // Scale up the glow over time
+                    anime({
+                        targets: glow.scale,
+                        x: 1.8,
+                        z: 1.8,
+                        duration: 2500 + Math.random() * 3000,
+                        easing: 'easeInOutSine',
+                        direction: 'alternate',
+                        loop: true
+                    });
+                    
+                    // Pulse opacity
+                    anime({
+                        targets: glowMaterial,
+                        opacity: [0.2, 0.6, 0.2],
+                        duration: 1800 + Math.random() * 2000,
+                        easing: 'easeInOutSine',
+                        loop: true
+                    });
+                    
+                    scene.add(glow);
+                }
+                
+                // Add floating animation
+                anime({
+                    targets: platform.position,
+                    y: platform.position.y + 0.8,
+                    duration: 2500 + Math.random() * 2000,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    direction: 'alternate',
+                    delay: Math.random() * 1000
+                });
+            }
+        }
+        
+        function createDataTowers() {
+            // Create several data towers
+            for (let i = 0; i < 8; i++) {
+                const towerGroup = new THREE.Group();
+                
+                // Tower base
+                const baseGeometry = new THREE.CylinderGeometry(1.2, 1.8, 0.6, 8);
+                const baseMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x1a1a3a,
+                    metalness: 0.5,
+                    roughness: 0.3
+                });
+                const base = new THREE.Mesh(baseGeometry, baseMaterial);
+                base.position.y = 0.3;
+                base.receiveShadow = true;
+                towerGroup.add(base);
+                
+                // Tower shaft
+                const shaftGeometry = new THREE.CylinderGeometry(0.7, 0.7, 10, 8);
+                const shaftMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x004466,
+                    metalness: 0.7,
+                    roughness: 0.2
+                });
+                const shaft = new THREE.Mesh(shaftGeometry, shaftMaterial);
+                shaft.position.y = 5.5;
+                shaft.castShadow = true;
+                towerGroup.add(shaft);
+                
+                // Energy nodes on the shaft
+                for (let j = 0; j < 8; j++) {
+                    const nodeGeometry = new THREE.SphereGeometry(0.4, 16, 16);
+                    const nodeMaterial = new THREE.MeshBasicMaterial({
+                        color: 0x00ffff,
+                        transparent: true,
+                        opacity: 0.9
+                    });
+                    const node = new THREE.Mesh(nodeGeometry, nodeMaterial);
+                    node.position.y = 1 + j * 1.2;
+                    shaft.add(node);
+                    
+                    // Pulse animation
+                    anime({
+                        targets: nodeMaterial,
+                        opacity: [0.9, 1, 0.9],
+                        duration: 1200 + Math.random() * 1000,
+                        easing: 'easeInOutSine',
+                        loop: true,
+                        delay: j * 200
+                    });
+                    
+                    // Create orbiting particles around nodes
+                    createOrbitingParticles(node.position.clone().add(shaft.position));
+                }
+                
+                // Tower top
+                const topGeometry = new THREE.ConeGeometry(1.5, 2.5, 8);
+                const topMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x0088ff,
+                    metalness: 0.8,
+                    roughness: 0.1
+                });
+                const top = new THREE.Mesh(topGeometry, topMaterial);
+                top.position.y = 11.5;
+                top.castShadow = true;
+                towerGroup.add(top);
+                
+                // Position the tower
+                const angle = (i / 8) * Math.PI * 2;
+                const radius = 18 + Math.random() * 8;
+                towerGroup.position.x = Math.cos(angle) * radius;
+                towerGroup.position.z = Math.sin(angle) * radius;
+                towerGroup.position.y = 0.5;
+                
+                scene.add(towerGroup);
+                
+                // Add rotation
+                anime({
+                    targets: towerGroup.rotation,
+                    y: Math.PI * 2,
+                    duration: 12000 + Math.random() * 6000,
+                    easing: 'linear',
+                    loop: true
+                });
+            }
+        }
+        
+        function createOrbitingParticles(centerPos) {
+            const particleGroup = new THREE.Group();
+            
+            // Create multiple orbiting particles
+            for (let i = 0; i < 5; i++) {
+                const geometry = new THREE.SphereGeometry(0.15, 8, 8);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const particle = new THREE.Mesh(geometry, material);
+                particleGroup.add(particle);
+                
+                // Initial position
+                const radius = 1 + Math.random() * 0.5;
+                const angle = Math.random() * Math.PI * 2;
+                particle.position.x = Math.cos(angle) * radius;
+                particle.position.z = Math.sin(angle) * radius;
+                particle.position.y = Math.random() * 2;
+                
+                // Store orbit parameters
+                particle.userData = {
+                    radius: radius,
+                    speed: 0.02 + Math.random() * 0.03,
+                    angle: angle,
+                    height: particle.position.y
+                };
+            }
+            
+            particleGroup.position.copy(centerPos);
+            scene.add(particleGroup);
+            
+            // Animate particles in orbit
+            function animateParticles() {
+                particleGroup.children.forEach(particle => {
+                    const data = particle.userData;
+                    data.angle += data.speed;
+                    
+                    particle.position.x = Math.cos(data.angle) * data.radius;
+                    particle.position.z = Math.sin(data.angle) * data.radius;
+                    
+                    // Bob up and down
+                    particle.position.y = data.height + Math.sin(data.angle * 3) * 0.5;
+                    
+                    // Rotate around own axis
+                    particle.rotation.y += 0.1;
+                });
+                
+                requestAnimationFrame(animateParticles);
+            }
+            
+            animateParticles();
+        }
+        
+        function createEnergyFlows() {
+            // Create energy flow paths between points
+            const points = [
+                new THREE.Vector3(0, 3, 0), // Kabeer's position
+                new THREE.Vector3(15, 6, 10),
+                new THREE.Vector3(-18, 5, -8),
+                new THREE.Vector3(12, 7, -14),
+                new THREE.Vector3(-20, 8, 16),
+                new THREE.Vector3(0, 12, 0) // Above Kabeer
+            ];
+            
+            // Create several energy flow paths
+            for (let i = 0; i < 10; i++) {
+                const startIndex = Math.floor(Math.random() * points.length);
+                const endIndex = (startIndex + 1 + Math.floor(Math.random() * (points.length - 1))) % points.length;
+                
+                const path = new THREE.CatmullRomCurve3([
+                    points[startIndex],
+                    new THREE.Vector3(
+                        (points[startIndex].x + points[endIndex].x) / 2 + (Math.random() - 0.5) * 15,
+                        (points[startIndex].y + points[endIndex].y) / 2 + (Math.random() - 0.5) * 10,
+                        (points[startIndex].z + points[endIndex].z) / 2 + (Math.random() - 0.5) * 15
+                    ),
+                    points[endIndex]
+                ]);
+                
+                const tubeGeometry = new THREE.TubeGeometry(
+                    path, 
+                    25,           // path segments
+                    0.15,         // radius
+                    10,           // tube divisions
+                    false         // closed
+                );
+                
+                const flowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.6,
+                    blending: THREE.AdditiveBlending
+                });
+                
+                const tube = new THREE.Mesh(tubeGeometry, flowMaterial);
+                scene.add(tube);
+                
+                // Add particles following the path
+                createFlowParticles(path);
+                
+                // Pulse animation
+                anime({
+                    targets: flowMaterial,
+                    opacity: [0.6, 1, 0.6],
+                    duration: 2500 + Math.random() * 2000,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    delay: Math.random() * 1000
+                });
+            }
+        }
+        
+        function createFlowParticles(path) {
+            const particleCount = 25;
+            const particleGroup = new THREE.Group();
+            
+            for (let i = 0; i < particleCount; i++) {
+                const geometry = new THREE.SphereGeometry(0.12, 8, 8);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const particle = new THREE.Mesh(geometry, material);
+                particleGroup.add(particle);
+                
+                // Initial position along the path
+                const t = i / particleCount;
+                particle.position.copy(path.getPoint(t));
+                
+                // Store the parameter for animation
+                particle.userData = { t, speed: 0.008 + Math.random() * 0.015 };
+            }
+            
+            scene.add(particleGroup);
+            
+            // Animate particles along the path
+            function animateParticles() {
+                particleGroup.children.forEach(particle => {
+                    particle.userData.t += particle.userData.speed;
+                    if (particle.userData.t > 1) particle.userData.t -= 1;
+                    
+                    const pos = path.getPoint(particle.userData.t);
+                    particle.position.copy(pos);
+                    
+                    // Adjust size based on position
+                    const scale = 0.9 + Math.sin(particle.userData.t * Math.PI * 2) * 0.5;
+                    particle.scale.set(scale, scale, scale);
+                    
+                    // Rotate for dynamic effect
+                    particle.rotation.y += 0.05;
+                });
+                
+                requestAnimationFrame(animateParticles);
+            }
+            
+            animateParticles();
+        }
+        
+        function createQuantumRings() {
+            // Create quantum-style rings around the environment
+            for (let i = 0; i < 6; i++) {
+                const radius = 25 + i * 10;
+                const ringGroup = new THREE.Group();
+                
+                // Main ring
+                const ringGeometry = new THREE.TorusGeometry(radius, 0.3, 16, 100);
+                const ringMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x0088ff,
+                    transparent: true,
+                    opacity: 0.4,
+                    blending: THREE.AdditiveBlending
+                });
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = Math.PI / 2;
+                ringGroup.add(ring);
+                
+                // Secondary rings
+                for (let j = 0; j < 3; j++) {
+                    const smallRingGeometry = new THREE.TorusGeometry(radius * 0.8, 0.2, 8, 50);
+                    const smallRingMaterial = new THREE.MeshBasicMaterial({
+                        color: 0x00ffff,
+                        transparent: true,
+                        opacity: 0.3,
+                        blending: THREE.AdditiveBlending
+                    });
+                    const smallRing = new THREE.Mesh(smallRingGeometry, smallRingMaterial);
+                    smallRing.rotation.x = Math.PI / 2;
+                    smallRing.rotation.z = (j / 3) * Math.PI * 2;
+                    ringGroup.add(smallRing);
+                }
+                
+                // Position and rotate
+                ringGroup.position.y = 2 + i * 2;
+                scene.add(ringGroup);
+                
+                // Animate rotation
+                anime({
+                    targets: ringGroup.rotation,
+                    y: Math.PI * 2,
+                    duration: 8000 + i * 2000,
+                    easing: 'linear',
+                    loop: true
+                });
+                
+                // Pulse opacity
+                anime({
+                    targets: ringMaterial,
+                    opacity: [0.4, 0.7, 0.4],
+                    duration: 3000 + Math.random() * 2000,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    delay: i * 500
+                });
+            }
+        }
+        
+        function createKabeerCharacter() {
+            // Group for the character
+            kabeer = new THREE.Group();
+            
+            // Body (capsule-like)
+            const bodyGeometry = new THREE.CylinderGeometry(0.7, 0.7, 2.4, 16);
+            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x3366ff,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 1.2;
+            body.castShadow = true;
+            kabeer.add(body);
+            
+            // Head
+            const headGeometry = new THREE.SphereGeometry(0.7, 16, 16);
+            const headMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffe4c4,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 2.7;
+            head.castShadow = true;
+            kabeer.add(head);
+            
+            // Eyes
+            const eyeGeometry = new THREE.SphereGeometry(0.15, 8, 8);
+            const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(0.3, 2.8, 0.6);
+            leftEye.scale.set(0.8, 0.8, 0.8);
+            kabeer.add(leftEye);
+            
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(-0.3, 2.8, 0.6);
+            rightEye.scale.set(0.8, 0.8, 0.8);
+            kabeer.add(rightEye);
+            
+            // Glasses frame
+            const glassFrameGeometry = new THREE.RingGeometry(0.5, 0.55, 32);
+            const glassFrameMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x000000,
+                side: THREE.DoubleSide
+            });
+            const glassFrame = new THREE.Mesh(glassFrameGeometry, glassFrameMaterial);
+            glassFrame.position.set(0, 2.7, 0.5);
+            glassFrame.rotation.x = -Math.PI / 2;
+            kabeer.add(glassFrame);
+            
+            // Reflection on glasses
+            const reflectionGeometry = new THREE.RingGeometry(0.2, 0.3, 16);
+            const reflectionMaterial = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.8
+            });
+            const reflection = new THREE.Mesh(reflectionGeometry, reflectionMaterial);
+            reflection.position.set(0, 2.75, 0.49);
+            reflection.rotation.x = -Math.PI / 2;
+            reflection.rotation.z = Math.PI / 4;
+            kabeer.add(reflection);
+            
+            // Arms
+            const armGeometry = new THREE.CylinderGeometry(0.25, 0.25, 2, 8);
+            armGeometry.rotateZ(Math.PI / 2);
+            
+            const armMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x3366ff,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(1.2, 1.6, 0);
+            leftArm.castShadow = true;
+            kabeer.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(-1.2, 1.6, 0);
+            rightArm.castShadow = true;
+            kabeer.add(rightArm);
+            
+            // Legs
+            const legGeometry = new THREE.CylinderGeometry(0.25, 0.25, 2, 8);
+            
+            const legMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x2244aa,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(0.4, 0.2, 0);
+            leftLeg.castShadow = true;
+            kabeer.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(-0.4, 0.2, 0);
+            rightLeg.castShadow = true;
+            kabeer.add(rightLeg);
+            
+            // Shoes
+            const shoeGeometry = new THREE.BoxGeometry(0.6, 0.3, 0.9);
+            const shoeMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x000000,
+                metalness: 0.6,
+                roughness: 0.3
+            });
+            
+            const leftShoe = new THREE.Mesh(shoeGeometry, shoeMaterial);
+            leftShoe.position.set(0.4, 0.15, 0);
+            leftShoe.rotation.x = -Math.PI / 7;
+            kabeer.add(leftShoe);
+            
+            const rightShoe = new THREE.Mesh(shoeGeometry, shoeMaterial);
+            rightShoe.position.set(-0.4, 0.15, 0);
+            rightShoe.rotation.x = -Math.PI / 7;
+            kabeer.add(rightShoe);
+            
+            // Position character
+            kabeer.position.set(0, 3.5, 0);
+            scene.add(kabeer);
+            
+            // Add floating animation
+            anime({
+                targets: kabeer.position,
+                y: 4,
+                duration: 4000,
+                easing: 'easeInOutSine',
+                loop: true,
+                direction: 'alternate'
+            });
+            
+            // Add subtle body sway
+            anime({
+                targets: kabeer.rotation,
+                z: 0.2,
+                duration: 5000,
+                easing: 'easeInOutSine',
+                loop: true,
+                direction: 'alternate'
+            });
+            
+            // Add arm swing
+            anime({
+                targets: [leftArm.rotation, rightArm.rotation],
+                x: '-=0.4',
+                duration: 1200,
+                easing: 'easeInOutSine',
+                loop: true,
+                direction: 'alternate'
+            });
+        }
+        
+        function createFloatingText() {
+            const texts = [
+                { content: "FULL-STACK", pos: [-15, 7, -10], delay: 0 },
+                { content: "DEVELOPER", pos: [12, 9, 8], delay: 300 },
+                { content: "UI/UX", pos: [-10, 8, 12], delay: 600 },
+                { content: "DESIGNER", pos: [11, 10, -11], delay: 900 },
+                { content: "INNOVATOR", pos: [-9, 11, -7], delay: 1200 },
+                { content: "CREATIVE", pos: [8, 12, 9], delay: 1500 },
+                { content: "THINKER", pos: [-12, 10, 6], delay: 1800 },
+                { content: "EXPLORER", pos: [10, 11, -8], delay: 2100 },
+                { content: "VISIONARY", pos: [-8, 12, -4], delay: 2400 },
+                { content: "FUTURE", pos: [7, 13, 6], delay: 2700 }
+            ];
+            
+            texts.forEach(textData => {
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = 350;
+                canvas.height = 110;
+                
+                // Background with gradient
+                const gradient = context.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+                context.fillStyle = gradient;
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Add border with glow
+                context.strokeStyle = '#00ffff';
+                context.lineWidth = 3;
+                context.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+                
+                // Add inner glow
+                context.shadowColor = '#00ffff';
+                context.shadowBlur = 15;
+                context.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+                context.shadowBlur = 0;
+                
+                // Text with multiple effects
+                context.font = 'bold 52px Arial';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                
+                // Outer glow
+                context.shadowColor = '#00ffff';
+                context.shadowBlur = 20;
+                context.fillStyle = '#00ffff';
+                context.fillText(textData.content, canvas.width / 2, canvas.height / 2);
+                
+                // Inner shadow effect
+                context.shadowBlur = 0;
+                context.lineWidth = 4;
+                context.strokeStyle = '#008888';
+                context.strokeText(textData.content, canvas.width / 2, canvas.height / 2);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.SpriteMaterial({ map: texture });
+                const sprite = new THREE.Sprite(material);
+                
+                sprite.position.set(...textData.pos);
+                sprite.scale.set(5.5, 2, 1);
+                
+                scene.add(sprite);
+                floatingElements.push(sprite);
+                
+                // Animate floating
+                anime({
+                    targets: sprite.position,
+                    y: textData.pos[1] + 1,
+                    duration: 3000 + Math.random() * 2000,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    direction: 'alternate',
+                    delay: textData.delay
+                });
+                
+                // Add to DOM for additional effects
+                const domText = document.createElement('div');
+                domText.className = 'floating-text';
+                domText.textContent = textData.content;
+                domText.style.left = `${Math.random() * 80 + 10}%`;
+                domText.style.top = `${Math.random() * 70 + 10}%`;
+                document.body.appendChild(domText);
+                floatingElements.push(domText);
+                
+                // Animate DOM text with staggered delay
+                anime({
+                    targets: domText,
+                    translateY: -40,
+                    opacity: [0, 1, 0],
+                    rotate: () => anime.random(-15, 15),
+                    duration: 4000,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    delay: 2500 + textData.delay + Math.random() * 4000
+                });
+            });
+        }
+        
+        function createProjectIndicators() {
+            // Create project indicators that can be clicked
+            projects = [
+                { 
+                    name: "project1", 
+                    pos: new THREE.Vector3(18, 5, 0), 
+                    color: 0x00ffff,
+                    title: "Neural Network Visualization"
+                },
+                { 
+                    name: "project2", 
+                    pos: new THREE.Vector3(-18, 6, 0), 
+                    color: 0x0088ff,
+                    title: "AR City Planner"
+                },
+                { 
+                    name: "project3", 
+                    pos: new THREE.Vector3(0, 7, 18), 
+                    color: 0xff00ff,
+                    title: "Blockchain Analytics"
+                }
+            ];
+            
+            projects.forEach(project => {
+                // Create a pulsing sphere indicator
+                const geometry = new THREE.SphereGeometry(0.6, 16, 16);
+                const material = new THREE.MeshBasicMaterial({
+                    color: project.color,
+                    transparent: true,
+                    opacity: 0.9,
+                    blending: THREE.AdditiveBlending
+                });
+                const indicator = new THREE.Mesh(geometry, material);
+                indicator.position.copy(project.pos);
+                indicator.userData = { project: project.name, title: project.title };
+                scene.add(indicator);
+                
+                // Add pulse animation
+                anime({
+                    targets: material,
+                    opacity: [0.9, 1, 0.9],
+                    duration: 2200,
+                    easing: 'easeInOutSine',
+                    loop: true
+                });
+                
+                // Add scale animation
+                anime({
+                    targets: indicator.scale,
+                    x: 1.4,
+                    y: 1.4,
+                    z: 1.4,
+                    duration: 2200,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    direction: 'alternate'
+                });
+                
+                // Add floating animation
+                anime({
+                    targets: indicator.position,
+                    y: project.pos.y + 0.6,
+                    duration: 2800,
+                    easing: 'easeInOutSine',
+                    loop: true,
+                    direction: 'alternate'
+                });
+                
+                // Create label
+                const labelCanvas = document.createElement('canvas');
+                const labelContext = labelCanvas.getContext('2d');
+                labelCanvas.width = 250;
+                labelCanvas.height = 60;
+                
+                labelContext.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                labelContext.fillRect(0, 0, labelCanvas.width, labelCanvas.height);
+                
+                // Add border glow
+                labelContext.strokeStyle = '#00ffff';
+                labelContext.lineWidth = 2;
+                labelContext.strokeRect(1, 1, labelCanvas.width - 2, labelCanvas.height - 2);
+                
+                labelContext.font = 'bold 22px Arial';
+                labelContext.textAlign = 'center';
+                labelContext.textBaseline = 'middle';
+                labelContext.fillStyle = '#00ffff';
+                labelContext.fillText(project.title, labelCanvas.width / 2, labelCanvas.height / 2);
+                
+                const labelTexture = new THREE.CanvasTexture(labelCanvas);
+                const labelMaterial = new THREE.SpriteMaterial({ map: labelTexture });
+                const label = new THREE.Sprite(labelMaterial);
+                label.position.copy(project.pos);
+                label.position.y += 1.4;
+                label.scale.set(3.5, 1, 1);
+                scene.add(label);
+            });
+        }
+        
+        function createStars() {
+            const starGeometry = new THREE.BufferGeometry();
+            const starMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.2,
+                transparent: true,
+                opacity: 0.95,
+                sizeAttenuation: true
+            });
+            
+            const starVertices = [];
+            for (let i = 0; i < 20000; i++) {
+                const x = (Math.random() - 0.5) * 250;
+                const y = (Math.random() - 0.5) * 250;
+                const z = (Math.random() - 0.5) * 250;
+                starVertices.push(x, y, z);
+            }
+            
+            starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+            
+            // Create brighter stars
+            const brightStarGeometry = new THREE.BufferGeometry();
+            const brightStarMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.7,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const brightStarVertices = [];
+            for (let i = 0; i < 800; i++) {
+                const x = (Math.random() - 0.5) * 250;
+                const y = (Math.random() - 0.5) * 250;
+                const z = (Math.random() - 0.5) * 250;
+                brightStarVertices.push(x, y, z);
+            }
+            
+            brightStarGeometry.setAttribute('position', new THREE.Float32BufferAttribute(brightStarVertices, 3));
+            const brightStars = new THREE.Points(brightStarGeometry, brightStarMaterial);
+            scene.add(brightStars);
+            
+            // Animate some stars to twinkle
+            const twinklingStars = [];
+            for (let i = 0; i < 500; i++) {
+                twinklingStars.push({
+                    index: Math.floor(Math.random() * 20000) * 3,
+                    speed: 0.5 + Math.random() * 2.5,
+                    amplitude: 0.3 + Math.random() * 0.8
+                });
+            }
+            
+            // Update function for twinkling stars
+            function updateTwinkling() {
+                const positions = starGeometry.attributes.position.array;
+                const time = Date.now() * 0.001;
+                
+                twinklingStars.forEach(star => {
+                    const i = star.index;
+                    positions[i + 1] += Math.sin(time * star.speed) * 0.015 * star.amplitude;
+                });
+                
+                starGeometry.attributes.position.needsUpdate = true;
+                requestAnimationFrame(updateTwinkling);
+            }
+            
+            updateTwinkling();
+            
+            // Pulse animation for bright stars
+            anime({
+                targets: brightStarMaterial,
+                opacity: [1, 0.6, 1],
+                duration: 3500 + Math.random() * 2000,
+                easing: 'easeInOutSine',
+                loop: true
+            });
+        }
+        
+        function initMinimap() {
+            const minimapCanvas = document.getElementById('minimapCanvas');
+            minimapCtx = minimapCanvas.getContext('2d');
+            minimapWidth = minimapCanvas.width;
+            minimapHeight = minimapCanvas.height;
+            
+            // Create a simple minimap representation
+            drawMinimap();
+        }
+        
+        function drawMinimap() {
+            // Clear the minimap
+            minimapCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            minimapCtx.fillRect(0, 0, minimapWidth, minimapHeight);
+            
+            // Draw the ground grid
+            minimapCtx.strokeStyle = 'rgba(0, 66, 100, 0.4)';
+            minimapCtx.lineWidth = 1.5;
+            const gridSize = minimapWidth / 20;
+            
+            for (let x = 0; x <= minimapWidth; x += gridSize) {
+                minimapCtx.beginPath();
+                minimapCtx.moveTo(x, 0);
+                minimapCtx.lineTo(x, minimapHeight);
+                minimapCtx.stroke();
+            }
+            
+            for (let y = 0; y <= minimapHeight; y += gridSize) {
+                minimapCtx.beginPath();
+                minimapCtx.moveTo(0, y);
+                minimapCtx.lineTo(minimapWidth, y);
+                minimapCtx.stroke();
+            }
+            
+            // Draw platforms
+            minimapCtx.fillStyle = 'rgba(42, 42, 90, 0.6)';
+            scene.children.forEach(child => {
+                if (child instanceof THREE.Mesh && 
+                    child.geometry instanceof THREE.BoxGeometry && 
+                    child.position.y > 0) {
+                    
+                    const x = (child.position.x / 50 + 0.5) * minimapWidth;
+                    const z = (child.position.z / 50 + 0.5) * minimapHeight;
+                    const size = Math.min(child.geometry.parameters.width, child.geometry.parameters.height) * 3.5;
+                    
+                    minimapCtx.fillRect(x - size/2, z - size/2, size, size);
+                }
+            });
+            
+            // Draw data towers
+            minimapCtx.fillStyle = 'rgba(0, 68, 102, 0.8)';
+            scene.children.forEach(child => {
+                if (child instanceof THREE.Group && child.children.length > 0) {
+                    // Check if it's a tower (has a shaft)
+                    const shaft = child.children.find(c => c instanceof THREE.Mesh && c.geometry instanceof THREE.CylinderGeometry);
+                    if (shaft) {
+                        const x = (child.position.x / 50 + 0.5) * minimapWidth;
+                        const z = (child.position.z / 50 + 0.5) * minimapHeight;
+                        
+                        minimapCtx.beginPath();
+                        minimapCtx.arc(x, z, 4, 0, Math.PI * 2);
+                        minimapCtx.fill();
+                    }
+                }
+            });
+            
+            // Draw projects
+            minimapCtx.fillStyle = '#00ffff';
+            projects.forEach(project => {
+                const x = (project.pos.x / 50 + 0.5) * minimapWidth;
+                const z = (project.pos.z / 50 + 0.5) * minimapHeight;
+                
+                minimapCtx.beginPath();
+                minimapCtx.arc(x, z, 5, 0, Math.PI * 2);
+                minimapCtx.fill();
+            });
+        }
+        
+        function updateMinimap() {
+            if (!kabeer || !camera) return;
+            
+            // Update player position
+            const playerX = (kabeer.position.x / 50 + 0.5) * minimapWidth;
+            const playerZ = (kabeer.position.z / 50 + 0.5) * minimapHeight;
+            const minimapPlayer = document.getElementById('minimapPlayer');
+            minimapPlayer.style.left = `${playerX}px`;
+            minimapPlayer.style.top = `${playerZ}px`;
+            
+            // Update camera position
+            const cameraX = (camera.position.x / 50 + 0.5) * minimapWidth;
+            const cameraZ = (camera.position.z / 50 + 0.5) * minimapHeight;
+            const minimapCamera = document.getElementById('minimapCamera');
+            minimapCamera.style.left = `${cameraX}px`;
+            minimapCamera.style.top = `${cameraZ}px`;
+        }
+        
+        function initAIAssistant() {
+            // AI assistant chat functionality
+            const aiAssistant = document.getElementById('aiAssistant');
+            const aiChat = document.getElementById('aiChat');
+            
+            aiAssistant.addEventListener('mouseenter', () => {
+                if (!aiChatActive) {
+                    anime({
+                        targets: aiAssistant,
+                        scale: 1.3,
+                        duration: 300,
+                        easing: 'easeOutElastic(1.2, 0.4)'
+                    });
+                }
+            });
+            
+            aiAssistant.addEventListener('mouseleave', () => {
+                if (!aiChatActive) {
+                    anime({
+                        targets: aiAssistant,
+                        scale: 1,
+                        duration: 300,
+                        easing: 'easeOutElastic(1.2, 0.4)'
+                    });
+                }
+            });
+        }
+        
+        function toggleAIChat() {
+            aiChatActive = !aiChatActive;
+            const aiChat = document.getElementById('aiChat');
+            
+            if (aiChatActive) {
+                aiChat.classList.add('active');
+                anime({
+                    targets: '#aiAssistant i',
+                    rotate: 360,
+                    duration: 1000,
+                    easing: 'easeInOutSine'
+                });
+            } else {
+                aiChat.classList.remove('active');
+                anime({
+                    targets: '#aiAssistant i',
+                    rotate: 0,
+                    duration: 500,
+                    easing: 'easeOutQuad'
+                });
+            }
+        }
+        
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const messages = document.getElementById('chatMessages');
+            const text = input.value.trim();
+            
+            if (text) {
+                // Add user message
+                const userMsg = document.createElement('div');
+                userMsg.className = 'message user-message';
+                userMsg.textContent = text;
+                messages.appendChild(userMsg);
+                
+                // Clear input
+                input.value = '';
+                
+                // Simulate AI thinking
+                setTimeout(() => {
+                    const aiMsg = document.createElement('div');
+                    aiMsg.className = 'message ai-message';
+                    
+                    // Choose a random response
+                    const randomResponse = aiResponses[Math.floor(Math.random() * aiResponses.length)];
+                    aiMsg.textContent = randomResponse;
+                    
+                    messages.appendChild(aiMsg);
+                    
+                    // Auto-scroll to bottom
+                    messages.scrollTop = messages.scrollHeight;
+                }, 1000);
+                
+                // Auto-scroll to bottom
+                messages.scrollTop = messages.scrollHeight;
+            }
+        }
+        
+        function createHologram() {
+            const hologram = document.getElementById('hologram');
+            
+            // Show hologram when camera gets close to Kabeer
+            setInterval(() => {
+                if (kabeer && camera) {
+                    const distance = camera.position.distanceTo(kabeer.position);
+                    if (distance < 6 && !hologramActive) {
+                        hologram.style.opacity = '1';
+                        hologramActive = true;
+                        
+                        anime({
+                            targets: hologram,
+                            scale: [0, 1],
+                            duration: 1000,
+                            easing: 'easeOutElastic(1.2, 0.5)'
+                        });
+                    } else if (distance >= 6 && hologramActive) {
+                        hologram.style.opacity = '0';
+                        hologramActive = false;
+                    }
+                }
+            }, 500);
+        }
+        
+        function createParticles() {
+            const container = document.getElementById('particles');
+            
+            // Create initial particles
+            for (let i = 0; i < 20; i++) {
+                createParticle(container);
+            }
+            
+            // Continuously create new particles
+            setInterval(() => {
+                if (particles.length < 50) {
+                    createParticle(container);
+                }
+                
+                // Remove old particles
+                if (particles.length > 100) {
+                    const oldParticle = particles.shift();
+                    if (oldParticle.element) {
+                        oldParticle.element.remove();
+                    }
+                }
+            }, 800);
+        }
+        
+        function createParticle(container) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            container.appendChild(particle);
+            
+            // Random position
+            const x = Math.random() * 100;
+            const y = Math.random() * 100;
+            particle.style.left = `${x}vw`;
+            particle.style.top = `${y}vh`;
+            
+            // Random size
+            const size = 3 + Math.random() * 7;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            
+            // Random color
+            const hue = 180 + Math.random() * 60; // Cyan to purple
+            particle.style.background = `hsl(${hue}, 100%, 60%)`;
+            particle.style.boxShadow = `0 0 10px hsl(${hue}, 100%, 60%)`;
+            
+            // Animation
+            anime({
+                targets: particle,
+                translateY: -100 - Math.random() * 100,
+                opacity: 0,
+                duration: 8000 + Math.random() * 5000,
+                easing: 'linear',
+                complete: function() {
+                    particle.remove();
+                    // Remove from array
+                    const index = particles.findIndex(p => p.element === particle);
+                    if (index > -1) {
+                        particles.splice(index, 1);
+                    }
+                }
+            });
+            
+            // Add to array
+            particles.push({
+                element: particle,
+                createdAt: Date.now()
+            });
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Update minimap if it exists
+            if (document.getElementById('minimapCanvas')) {
+                const minimapCanvas = document.getElementById('minimapCanvas');
+                minimapWidth = minimapCanvas.width;
+                minimapHeight = minimapCanvas.height;
+                drawMinimap();
+            }
+        }
+        
+        function onMouseMove(event) {
+            // Calculate rotation based on mouse position
+            const x = (event.clientX / window.innerWidth) - 0.5;
+            const y = (event.clientY / window.innerHeight) - 0.5;
+            
+            targetRotation.x = -y * 2;
+            targetRotation.y = -x * 2;
+            
+            // Update mouse position for raycasting
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Disable auto-rotation when user interacts
+            if (autoRotate && !isTransitioning) {
+                autoRotate = false;
+                document.getElementById('autoBtn').innerHTML = '<i class="fas fa-pause"></i>';
+            }
+        }
+        
+        function onClick() {
+            // Perform raycasting to detect clicks on project indicators
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Get all meshes in the scene
+            const meshes = [];
+            scene.traverse(object => {
+                if (object instanceof THREE.Mesh) {
+                    meshes.push(object);
+                }
+            });
+            
+            const intersects = raycaster.intersectObjects(meshes, true);
+            
+            // Check if we clicked on a project indicator
+            for (let i = 0; i < intersects.length; i++) {
+                const object = intersects[i].object;
+                if (object.userData && object.userData.project) {
+                    showProject(object.userData.project);
+                    break;
+                }
+            }
+            
+            // If clicked on empty space, show hologram briefly
+            if (intersects.length === 0 && kabeer) {
+                const hologram = document.getElementById('hologram');
+                hologram.style.opacity = '1';
+                setTimeout(() => {
+                    if (!hologramActive) {
+                        hologram.style.opacity = '0';
+                    }
+                }, 2000);
+            }
+        }
+        
+        function onWheel(event) {
+            // Zoom in/out with mouse wheel
+            const delta = event.deltaY * 0.001;
+            zoomCamera(delta * 6);
+        }
+        
+        function zoomCamera(amount) {
+            targetCameraDistance = THREE.MathUtils.clamp(
+                targetCameraDistance + amount, 
+                minCameraDistance, 
+                maxCameraAllowDistance
+            );
+        }
+        
+        function resetCamera() {
+            isTransitioning = true;
+            anime({
+                targets: camera.position,
+                x: 0,
+                y: 5,
+                z: 15,
+                duration: 2000,
+                easing: 'easeInOutCubic',
+                complete: () => {
+                    isTransitioning = false;
+                    targetCameraDistance = 15;
+                    autoRotate = true;
+                    document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i>';
+                }
+            });
+            
+            // Reset rotation targets
+            anime({
+                targets: targetRotation,
+                x: 0,
+                y: 0,
+                duration: 2000,
+                easing: 'easeInOutCubic'
+            });
+        }
+        
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            document.getElementById('autoBtn').innerHTML = autoRotate ? 
+                '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+        }
+        
+        function navigateToSection(section) {
+            isTransitioning = true;
+            autoRotate = false;
+            document.getElementById('autoBtn').innerHTML = '<i class="fas fa-pause"></i>';
+            
+            switch(section) {
+                case 'about':
+                    // Focus on Kabeer
+                    anime({
+                        targets: camera.position,
+                        x: 8,
+                        y: 5,
+                        z: 12,
+                        duration: 2000,
+                        easing: 'easeInOutCubic',
+                        complete: () => {
+                            isTransitioning = false;
+                        }
+                    });
+                    break;
+                    
+                case 'projects':
+                    // Show overview of projects
+                    anime({
+                        targets: camera.position,
+                        x: 0,
+                        y: 15,
+                        z: 25,
+                        duration: 2000,
+                        easing: 'easeInOutCubic',
+                        complete: () => {
+                            isTransitioning = false;
+                        }
+                    });
+                    break;
+                    
+                case 'skills':
+                    // Focus on skill indicators
+                    anime({
+                        targets: camera.position,
+                        x: -15,
+                        y: 8,
+                        z: 15,
+                        duration: 2000,
+                        easing: 'easeInOutCubic',
+                        complete: () => {
+                            isTransitioning = false;
+                        }
+                    });
+                    break;
+                    
+                case 'contact':
+                    // Focus on contact area
+                    anime({
+                        targets: camera.position,
+                        x: 15,
+                        y: 6,
+                        z: 8,
+                        duration: 2000,
+                        easing: 'easeInOutCubic',
+                        complete: () => {
+                            isTransitioning = false;
+                        }
+                    });
+                    break;
+            }
+            
+            // Update target rotation
+            anime({
+                targets: targetRotation,
+                x: 0,
+                y: 0,
+                duration: 2000,
+                easing: 'easeInOutCubic'
+            });
+        }
+        
+        function showProject(projectId) {
+            // Find the project element
+            const projectElement = document.getElementById(projectId);
+            if (projectElement) {
+                projectElement.style.display = 'block';
+                
+                // Transition camera to focus on the project
+                const project = projects.find(p => p.name === projectId);
+                if (project) {
+                    isTransitioning = true;
+                    autoRotate = false;
+                    document.getElementById('autoBtn').innerHTML = '<i class="fas fa-pause"></i>';
+                    
+                    anime({
+                        targets: camera.position,
+                        x: project.pos.x * 0.8,
+                        y: project.pos.y + 6,
+                        z: project.pos.z * 0.8 + 12,
+                        duration: 2000,
+                        easing: 'easeInOutCubic',
+                        complete: () => {
+                            isTransitioning = false;
+                        }
+                    });
+                }
+            }
+        }
+        
+        function animateUI() {
+            // Animate name
+            anime({
+                targets: '#name',
+                opacity: 1,
+                translateY: [-70, 0],
+                duration: 1800,
+                easing: 'easeOutElastic(1, 0.5)'
+            });
+            
+            // Animate navigation
+            anime({
+                targets: '#nav',
+                opacity: 1,
+                translateY: [-50, 0],
+                duration: 1800,
+                delay: 400,
+                easing: 'easeOutElastic(1, 0.5)'
+            });
+            
+            // Animate info panel
+            anime({
+                targets: '#infoPanel',
+                opacity: 1,
+                translateY: [50, 0],
+                scale: [0.95, 1],
+                duration: 1800,
+                delay: 800,
+                easing: 'easeOutBack'
+            });
+            
+            // Animate camera controls
+            anime({
+                targets: '#cameraControls',
+                opacity: 1,
+                translateY: [40, 0],
+                scale: [0.9, 1],
+                duration: 1800,
+                delay: 1200,
+                easing: 'easeOutBack'
+            });
+            
+            // Animate minimap
+            anime({
+                targets: '#minimap',
+                opacity: 1,
+                scale: [0, 1],
+                duration: 1800,
+                delay: 1600,
+                easing: 'easeOutBack'
+            });
+            
+            // Animate AI assistant
+            anime({
+                targets: '#aiAssistant',
+                opacity: 1,
+                scale: [0, 1],
+                duration: 1800,
+                delay: 2000,
+                easing: 'easeOutBack'
+            });
+            
+            // Hide loading screen
+            anime({
+                targets: '#loadingScreen',
+                opacity: 0,
+                duration: 1200,
+                delay: 800,
+                easing: 'easeOutQuad',
+                complete: function() {
+                    document.getElementById('loadingScreen').style.display = 'none';
+                }
+            });
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            const elapsedTime = clock.getElapsedTime();
+            
+            // Update camera position for drone-like view
+            if (autoRotate && !isTransitioning) {
+                const time = elapsedTime * 0.3;
+                camera.position.x = Math.sin(time) * (14 + Math.sin(elapsedTime * 0.7) * 4);
+                camera.position.z = Math.cos(time) * (14 + Math.sin(elapsedTime * 0.7) * 4);
+                camera.position.y = 9 + Math.sin(elapsedTime * 0.5) * 5 + Math.sin(elapsedTime * 0.8) * 3;
+            } else if (!isTransitioning) {
+                // Smoothly interpolate camera rotation based on mouse
+                currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
+                currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
+                
+                // Apply to camera position
+                const radius = targetCameraDistance;
+                camera.position.x = Math.sin(currentRotation.y) * radius;
+                camera.position.z = Math.cos(currentRotation.y) * radius;
+                camera.position.y = 9 + Math.sin(currentRotation.x) * 7;
+                
+                // Smoothly interpolate camera distance
+                cameraDistance += (targetCameraDistance - cameraDistance) * 0.05;
+            }
+            
+            // Ensure camera doesn't get too close to the character
+            if (kabeer) {
+                const cameraToKabeer = new THREE.Vector3().subVectors(camera.position, kabeer.position);
+                if (cameraToKabeer.length() < 4) {
+                    const direction = cameraToKabeer.normalize();
+                    camera.position.copy(kabeer.position).add(direction.multiplyScalar(4));
+                }
+            }
+            
+            // Look at the character
+            if (kabeer) {
+                camera.lookAt(kabeer.position);
+            }
+            
+            // Update drone light position
+            droneLight.position.copy(camera.position);
+            if (kabeer) {
+                droneLight.target.position.copy(kabeer.position);
+                droneLight.target.position.y += 1;
+            }
+            
+            // Pulse ambient light slightly
+            ambientLight.intensity = 0.4 + Math.sin(elapsedTime * 0.5) * 0.08;
+            
+            // Rotate floating platforms and towers
+            scene.children.forEach(child => {
+                if (child instanceof THREE.Mesh && 
+                    !(child.geometry instanceof THREE.PlaneGeometry) &&
+                    child.position.y > 0) {
+                    child.rotation.y += 0.006;
+                }
+            });
+            
+            // Update minimap
+            updateMinimap();
+            
+            // Render the scene
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize when page loads
+        window.onload = function() {
+            init();
+        };
+    </script>
+</body>
+</html>
